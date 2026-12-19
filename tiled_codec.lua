@@ -1,4 +1,5 @@
 local json = require("dkjson")
+local Cores = require("cores")
 local Validator = require("tiled_validator")
 local Processor = require("tiled_processor")
 local Generator = require("tiled_generator")
@@ -6,22 +7,20 @@ local Generator = require("tiled_generator")
 local TiledCodec = {}
 
 local function report_removed_layers(layers)
-  if #layers == 0 then
-    return
-  end
-
-  print(string.format(
-    "Aviso: %d camada(s) nao suportada(s) foram removida(s):",
-    #layers
-  ))
-
-  for _, layer in ipairs(layers) do
-    print(string.format(
-      "  - %s (%s)",
-      layer.name or "<sem nome>",
-      layer.type or "<tipo desconhecido>"
-    ))
-  end
+    if #layers == 0 then
+        return
+    end
+    print(Cores.amarelo(string.format(
+        "Aviso: %d camada(s) nao suportada(s) foram removida(s):",
+        #layers
+    )))
+    for _, layer in ipairs(layers) do
+        print(Cores.amarelo(string.format(
+            "  - %s (%s)",
+            layer.name or "<sem nome>",
+            layer.type or "<tipo desconhecido>"
+        )))
+    end
 end
 
 function TiledCodec.process(filepath, relative_path, _context)
@@ -32,10 +31,10 @@ function TiledCodec.process(filepath, relative_path, _context)
   f:close()
 
   local ok, map = pcall(json.decode, content)
-if not ok or not map then
-  print("Erro ao decodificar JSON: " .. relative_path)
-  return { { type = "DELETE", path = relative_path } }
-end
+    if not ok or not map then
+        print(Cores.vermelho("Erro ao decodificar JSON: " .. relative_path))
+        return { { type = "DELETE", path = relative_path } }
+    end
 
   Validator.validate_map_attributes(map)
 
@@ -43,13 +42,14 @@ end
   report_removed_layers(removed_layers)
 
   -- Avisa se o mapa ficou sem camadas
-  if #map.layers == 0 then
-    print("Aviso: O mapa " .. relative_path .. " nao possui nenhuma camada de tile! isso esta correto ?")
-  end
+    if #map.layers == 0 then
+        print(Cores.amarelo("Aviso: O mapa " .. relative_path
+            .. " nao possui nenhuma camada de tile! isso esta correto ?"))
+    end
 
   Validator.validate_reserved_layer_names(map.layers)
 
-  local sorted_tilesets, tileset_dictionary = Processor.process_tilesets(map)
+  local sorted_tilesets, tileset_dictionary = Processor.process_tilesets(map, relative_path)
   local processed_layers = {}
 
   for _, layer in ipairs(map.layers) do

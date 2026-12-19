@@ -1,6 +1,7 @@
 local Colors = require("colors_manager")
 local Manifest = require("manifest")
 local Pipeline = require("pipeline")
+local Validator = require("tiled_validator")
 
 local function check_dependencies()
   local is_windows = package.config:sub(1,1) == '\\'
@@ -95,12 +96,16 @@ local function main()
   local release_path = output_dir .. "/releases/" .. os.time()
   ensure_dir(release_path)
 
-  local files = list_files_recursive(input_dir)
-  for _, path in ipairs(files) do
-    copy_file(input_dir .. "/" .. path, release_path .. "/" .. path)
-  end
+    local files = list_files_recursive(input_dir)
+    for _, path in ipairs(files) do
+        copy_file(input_dir .. "/" .. path, release_path .. "/" .. path)
+    end
 
-  local png_files = collect_png_files(release_path, files)
+    -- Normaliza nomes de tileset ANTES da paleta e do manifest:
+    -- renomeia o PNG na copia do release e corrige as referencias.
+    files = Validator.normalizar_nomes_tilesets(release_path, files)
+
+    local png_files = collect_png_files(release_path, files)
   Colors.update_palette(output_dir, png_files)
 
   local manifest_entries = generate_manifest_entries(release_path, files)

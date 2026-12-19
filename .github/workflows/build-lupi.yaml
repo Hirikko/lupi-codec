@@ -1,0 +1,67 @@
+name: Gerar Pacote .lupi
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_url:
+        description: 'URL direta do arquivo .zip com os arquivos crus do jogo'
+        required: true
+        type: string
+        # Exemplo: https://github.com/usuario/repo/releases/download/v1.0/jogo.zip
+
+jobs:
+  build-lupi:
+    name: Compilar e Empacotar .lupi
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do lupi-codec
+        uses: actions/checkout@v4
+        with:
+          repository: Hirikko/lupi-codec
+          ref: upgrades
+
+      - name: Configurar ambiente Lua
+        uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: "5.4" # Ajuste para 5.1 ou 5.3 se o run.lua exigir
+
+      - name: Baixar e preparar diretórios
+        run: |
+          mkdir -p jogo release
+          echo "Baixando zip de: ${{ inputs.zip_url }}"
+          curl -L -o source.zip "${{ inputs.zip_url }}"
+
+          # Extrai o nome base do arquivo (ex: "meu-jogo.zip" -> "meu-jogo")
+          BASE_NAME=$(basename "${{ inputs.zip_url }}" .zip | sed 's/[^a-zA-Z0-9_-]/_/g')
+          echo "BASE_NAME=$BASE_NAME" >> $GITHUB_ENV
+
+      - name: Extrair conteúdo para pasta jogo/
+        run: |
+          # -o para sobrescrever, -d para diretório de destino
+          unzip -o source.zip -d jogo/
+
+      - name: Executar Codec (run.lua)
+        run: |
+          echo "Executando run.lua jogo/ release/"
+          lua run.lua jogo/ release/
+
+          # Verifica se a pasta release foi populada
+          if [ -z "$(ls -A release/)" ]; then
+            echo "Erro: A pasta release/ está vazia após a execução do run.lua"
+            exit 1
+          fi
+
+      - name: Compactar artefinal em .lupi
+        run: |
+          cd release/
+          # Compacta todo o conteúdo de release/ no arquivo .lupi na raiz
+          zip -r ../${{ env.BASE_NAME }}.lupi .
+          cd ..
+          echo "Arquivo gerado: ${{ env.BASE_NAME }}.lupi"
+
+      - name: Publicar Artifact (Estilo Aseprite)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BASE_NAME }}.lupi
+          path: ${{ env.BASE_NAME }}.lupi
+          retention-days: 30 # Mantém o arquivo disponível por 30 dias

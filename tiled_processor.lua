@@ -22,27 +22,22 @@ local function strip_png_extension(filename)
   return filename:sub(1, #filename - 4)
 end
 
-function Processor.process_tilesets(map)
-  local sorted_tilesets = {}
-  local tileset_dictionary = {}
-
-  for _, tileset in ipairs(map.tilesets) do
-    Validator.validate_tileset(tileset)
-    Validator.validate_tileset_name(tileset)
-
-    local image_without_extension = strip_png_extension(tileset.image)
-
-    table.insert(sorted_tilesets, {
-      name = tileset.name,
-      image = image_without_extension,
-      start = tileset.firstgid,
-    })
-
-    tileset_dictionary[tileset.name] = image_without_extension
-  end
-
-  table.sort(sorted_tilesets, function(a, b) return a.start > b.start end)
-  return sorted_tilesets, tileset_dictionary
+function Processor.process_tilesets(map, map_path)
+    local sorted_tilesets = {}
+    local tileset_dictionary = {}
+    for _, tileset in ipairs(map.tilesets) do
+        Validator.validate_tileset(tileset, map_path)
+        Validator.validate_tileset_name(tileset, map_path)
+        local image_without_extension = strip_png_extension(tileset.image)
+        table.insert(sorted_tilesets, {
+            name = tileset.name,
+            image = image_without_extension,
+            start = tileset.firstgid,
+        })
+        tileset_dictionary[tileset.name] = image_without_extension
+    end
+    table.sort(sorted_tilesets, function(a, b) return a.start > b.start end)
+    return sorted_tilesets, tileset_dictionary
 end
 
 local function find_tileset_for_gid(gid, sorted_tilesets)
