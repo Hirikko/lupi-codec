@@ -20,7 +20,7 @@ function Codecs.get_codec(filename, full_path)
       return TiledCodec
     end
     return IgnoreCodec
-  elseif filename:match("%.fur$") then           -- NOVO BLOCO
+  elseif FurCodec.eh_audio(filename) then
     return FurCodec
   else
     return IgnoreCodec

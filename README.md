@@ -2,6 +2,21 @@
 
 Processa uma pasta de jogo (sprites, mapas e scripts) e gera um release otimizado com manifesto, paleta de cores e arquivos convertidos para o formato do motor Lupi.
 
+## Versões e Branches
+
+Este repositório possui duas branches principais para suportar diferentes versões do firmware Lupi:
+
+- **`lupi`** (padrão): Para firmware Lupi 0.6.8+ e 0.7.5+. Converte `.fur` → `.las`, e futuramente suportará `.bcol` e `.lfx`.
+- **`legado`**: Para firmware Lupi < 0.6.8. Mantém arquivos `.fur` sem extensão no release.
+
+Use a branch `lupi` para novos projetos.
+A branch `legado` existe apenas para compatibilidade com jogos antigos.
+
+### Qual branch usar?
+
+- **Branch `lupi`**: Use para projetos novos ou que rodam em firmware Lupi 0.6.8+. O simulador e console Lupi esperam arquivos `.las`.
+- **Branch `legado`**: Use apenas se você precisa manter compatibilidade com firmware Lupi antigo (< 0.6.8) que espera arquivos de áudio sem extensão.
+
 ## Requisitos
 
 - Lua 5.3 ou superior
@@ -32,11 +47,12 @@ lua run.lua ../meu-jogo /tmp/meu-jogo-release
 4. Extrai as cores dos PNGs e atualiza `master_palette.json`.
 5. Gera a lista-fonte do `lupi_manifest.txt` (timestamp + caminho de cada arquivo).
 6. Aplica os codecs arquivo por arquivo:
-   - PNG → bitmap indexado (extrai cores, converte para BGR555, detecta tiles, limita a 256 cores, remove o PNG original do release).
-   - Tiled JSON → script Lua (a cópia `.json` do release é removida).
-   - `.fur` → renomeado sem a extensão, conteúdo binário preservado.
-   - `.lua` → mantido sem conversão.
-   - Demais arquivos → ignorados.
+    - PNG → bitmap indexado (extrai cores, converte para BGR555, detecta tiles, limita a 256 cores, remove o PNG original do release).
+    - Tiled JSON → script Lua (a cópia `.json` do release é removida).
+    - `.fur` → convertido para `.las`, conteúdo binário preservado (branch `lupi`).
+    - `.fur` → renomeado sem extensão, conteúdo binário preservado (branch `legado`).
+    - `.lua` → mantido sem conversão.
+    - Demais arquivos → ignorados.
 7. Gera `palette.lua`.
 8. Regrava o `lupi_manifest.txt` final com cursor, tamanho e metadados.
 9. Atualiza o link simbólico `current`, apontando para o release gerado.
@@ -213,7 +229,8 @@ Para garantir a estabilidade do enquadramento de imagens em diferentes sistemas 
 
 ### O Problema Resolvido
 
-O formato de imagem utiliza exatamente **1 byte por pixel** para referenciar a paleta de cores (intervalo de `0` a `255`, mapeado via `string.char(index - 1)`). Em imagens com muitas cores únicas ou variações causadas pela ordem de hash do interpretador Lua em diferentes compilações/sistemas, a criação de cores podia ultrapassar 256 entradas (gerando o erro `bad argument #1 to 'char' (value out of range)`).
+O formato de imagem utiliza exatamente **1 byte por pixel** para referenciar a paleta de cores (intervalo de `0` a `255`, mapeado via `string.char(index - 1)`).
+Em imagens com muitas cores únicas ou variações causadas pela ordem de hash do interpretador Lua em diferentes compilações/sistemas, a criação de cores podia ultrapassar 256 entradas (gerando o erro `bad argument #1 to 'char' (value out of range)`).
 
 ### Correções Aplicadas
 
@@ -245,7 +262,7 @@ O formato de imagem utiliza exatamente **1 byte por pixel** para referenciar a p
 - `pipeline.lua` — aplica os codecs aos arquivos do release.
 - `codecs.lua` — seleciona o codec de acordo com o arquivo.
 - `cores.lua` — saída colorida ANSI com detecção de terminal e opt-out por ambiente.
-- `fur_codec.lua` — renomeia arquivos .fur para o release, removendo a extensão.
+- `fur_codec.lua` — processa arquivos `.fur` (converte para `.las` ou remove extensão).
 - `image_codec.lua` — converte PNGs para bitmap indexado.
 - `image_reader.lua` — lê os pixels RGBA via ImageMagick e valida antes de codificar.
 - `image_validator.lua` — checa dimensões e contagem de cores via `magick identify`.
@@ -267,6 +284,14 @@ O formato de imagem utiliza exatamente **1 byte por pixel** para referenciar a p
 - **Um erro aborta tudo:** uma falha de validação em qualquer mapa interrompe o build inteiro; ainda não há coleta de erros por arquivo.
 - **Somente Unix:** os comandos de shell usados não têm equivalente nativo no Windows.
 - **Mensagem desatualizada:** o relatório de cores descartadas no `pipeline.lua` ainda diz "mapeadas para o índice 256", mas o `pixel_indexer` já usa a cor mais próxima.
+
+## Roadmap
+
+A branch `lupi` terá suporte futuro para:
+
+- **`.bcol e lfx`**: Formato de efeitos sonoros.
+
+Esses formatos fazem parte da evolução do firmware Lupi 0.7.5+ e serão implementados conforme a especificação oficial.
 
 ## Observações
 
