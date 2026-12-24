@@ -49,9 +49,9 @@ lua run.lua ../meu-jogo /tmp/meu-jogo-release
 6. Aplica os codecs arquivo por arquivo:
     - PNG → bitmap indexado (extrai cores, converte para BGR555, detecta tiles, limita a 256 cores, remove o PNG original do release).
     - Tiled JSON → script Lua (a cópia `.json` do release é removida).
-    - `.fur` → convertido para `.las`, conteúdo binário preservado (branch `lupi`).
-    - `.fur` → renomeado sem extensão, conteúdo binário preservado (branch `legado`).
+    - `.fur` / `.las` / áudio sem extensão → converte para `.las`, conteúdo binário preservado.
     - `.lua` → mantido sem conversão.
+    - `.yaml` → mantido sem conversão.
     - Demais arquivos → ignorados.
 7. Gera `palette.lua`.
 8. Regrava o `lupi_manifest.txt` final com cursor, tamanho e metadados.
@@ -172,7 +172,7 @@ vgm2fur input.vgm -o output.fur
 ```
 
 3. Coloque o arquivo .fur gerado na pasta `src/audio` do seu projeto.
-4. Rode o lupi-codec normalmente. Ele removerá a extensão .fur e empacotará o arquivo no release.
+4. Rode o lupi-codec normalmente. Ele converterá o `.fur` para `.las` (preservando o conteúdo binário) e empacotará o arquivo no release.
 
 ## Mapas do Tiled: tratamento de camadas
 
@@ -221,8 +221,6 @@ Estas são as restrições verificadas antes de gerar o mapa Lua. Qualquer uma d
 
 As mensagens de erro de tileset identificam o mapa, o nome do tileset e a imagem, junto dos valores medidos, para não ser preciso descobrir o arquivo por tentativa e erro.
 
-> **Atenção:** a mensagem de nome fala em "menos de 24 caracteres", mas o validador aceita até 32 caracteres **incluindo** `.png`. O normalizador usa 24 caracteres **sem** a extensão. Ver *Limitações conhecidas*.
-
 ## Tratamento da Paleta e Limite de 256 Cores (`PixelIndexer`)
 
 Para garantir a estabilidade do enquadramento de imagens em diferentes sistemas e ambientes (como CachyOS, WSL Ubuntu, etc.), o codificador aplica travas de segurança na alocação de cores:
@@ -263,6 +261,7 @@ Em imagens com muitas cores únicas ou variações causadas pela ordem de hash d
 - `codecs.lua` — seleciona o codec de acordo com o arquivo.
 - `cores.lua` — saída colorida ANSI com detecção de terminal e opt-out por ambiente.
 - `fur_codec.lua` — processa arquivos `.fur` (converte para `.las` ou remove extensão).
+- `cores.lua` — saída colorida ANSI com detecção de terminal e opt-out por ambiente.
 - `image_codec.lua` — converte PNGs para bitmap indexado.
 - `image_reader.lua` — lê os pixels RGBA via ImageMagick e valida antes de codificar.
 - `image_validator.lua` — checa dimensões e contagem de cores via `magick identify`.
