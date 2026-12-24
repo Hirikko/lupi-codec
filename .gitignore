@@ -1,2 +1,9 @@
-jogo/*
-jogo-release/*
+# Saídas do codec (regeneráveis)
+/jogo-release/
+/releases/
+*.lupi
+
+# caches
+__pycache__/
+*.pyc
+.DS_Store

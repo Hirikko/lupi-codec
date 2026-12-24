@@ -15,6 +15,8 @@ function Codecs.get_codec(filename, full_path)
     return IgnoreCodec
   elseif filename:match("%.lua$") then
     return PassThroughCodec
+  elseif filename:match("lupi%.yaml$") then
+    return PassThroughCodec
   elseif filename:match("%.json$") then
     if Validator.is_tiled_map(full_path) then
       return TiledCodec

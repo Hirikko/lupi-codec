@@ -112,10 +112,10 @@ local function validate_tileset_image(tileset, map_path)
         raise_error(msg_tileset(map_path, tileset,
             "Ops! Apenas tilesets .png sao suportados"))
     end
-    if not filename:match("^[%w_]+%.png$") or #filename > 32 then
+    if not filename:match("^[%w_]+%.png$") or #filename > 24 then
         raise_error(msg_tileset(map_path, tileset,
             "Ops! O nome da imagem do tileset " .. filename
-            .. " deve conter apenas letras, numeros\ne underline e ter menos de 32 caracteres"))
+            .. " deve conter apenas letras, numeros\ne underline e ter menos de 24 caracteres"))
     end
 end
 
